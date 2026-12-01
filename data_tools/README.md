@@ -1,6 +1,6 @@
-# BMP检查与8位另存
+# wheeldetect BMP检查与8位另存
 
-在project目录执行。原始数据放在 `../datasets/raw/实物编号/`，每个实物直接包含 `annotations.json`和80张BMP。实物目录内多余的文件夹、JPG及普通说明文件会被忽略。
+在wheeldetect项目根目录执行。原始数据放在 `../datasets/raw/实物编号/`，每个实物直接包含 `annotations.json`和80张BMP。实物目录内多余的文件夹、JPG及普通说明文件会被忽略。
 
 ## 检查
 
@@ -27,4 +27,4 @@ python data_tools/check_convert.py --source ../datasets/raw --output ../datasets
 
 输出使用尚不存在的新目录，与输入目录分开。保留轮毂目录、BMP名称及标注坐标；复制JSON，更新已转换文件的SHA256。每张输出重新解码，与输入灰度像素逐项校验。报告位于输出目录的 `_format_report.json`。
 
-`--allow-incomplete`用于只转换已提供的示例图片，缺图记录在报告中，`dataset_complete=false`。正式训练和整轮推理按完整20组/80张检查。现有转换示例位于project同级的 `数据集_8位示例/`。
+`--allow-incomplete`用于只转换已提供的示例图片，缺图记录在报告中，`dataset_complete=false`。正式训练和整轮推理按完整20组/80张检查。现有转换示例位于wheeldetect项目目录同级的 `数据集_8位示例/`。

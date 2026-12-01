@@ -1,19 +1,19 @@
-# Linux运行指南
+# wheeldetect Linux运行指南
 
 环境：Ubuntu 22.04/24.04、Conda、NVIDIA显卡和驱动；CUDA 12.6包建议配合560.35.05或更新的驱动。
 
-将project上传到 `~/wheel_defect/project`，数据放在 `~/wheel_defect/datasets/raw/实物编号/`。每个实物直接包含 `annotations.json`和80张BMP；内部多余的JPG、子文件夹会被忽略。数据结构见 [README](../README.md#数据放置)。
+将wheeldetect项目代码放在 `~/wheeldetect`，数据放在 `~/datasets/raw/实物编号/`。每个实物直接包含 `annotations.json`和80张BMP；内部多余的JPG、子文件夹会被忽略。数据结构见 [README](../README.md#数据放置)。
 
-`$HOME`表示Linux用户主目录。进入project后，`../`指project的上一级；以下数据和输出路径都以project为起点。
+`$HOME`表示Linux用户主目录。进入wheeldetect项目根目录后，`../`指项目的上一级；以下数据和输出路径都以项目根目录为起点。
 
 ## 1. 创建环境，安装依赖
 
 用途：建立独立Python环境，安装配套的GPU版PyTorch及项目依赖。
 
 ```bash
-conda create -n wheel-defect python=3.11 pip -y
-conda activate wheel-defect
-cd "$HOME/wheel_defect/project"
+conda create -n wheeldetect python=3.11 pip -y
+conda activate wheeldetect
+cd "$HOME/wheeldetect"
 python -m pip install --upgrade pip
 python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126
 python -m pip install -r requirements.txt
@@ -23,10 +23,10 @@ nvidia-smi
 
 | 命令或参数 | 含义 |
 | --- | --- |
-| `conda create -n wheel-defect` | 新建名为wheel-defect的环境 |
+| `conda create -n wheeldetect` | 新建名为wheeldetect的环境 |
 | `python=3.11 pip -y` | 安装Python 3.11及pip，自动确认安装 |
-| `conda activate wheel-defect` | 当前终端切换到该环境 |
-| `cd "$HOME/wheel_defect/project"` | 进入项目目录 |
+| `conda activate wheeldetect` | 当前终端切换到该环境 |
+| `cd "$HOME/wheeldetect"` | 进入项目根目录 |
 | `python -m pip` | 使用当前Python环境中的pip |
 | `--upgrade pip` | 更新该环境内的pip |
 | `torch==2.7.1 torchvision==0.22.1` | 安装指定版本的两个包 |
@@ -144,4 +144,4 @@ python predict.py --checkpoint runs/fusion/best.pt --images ../datasets/new_whee
 
 **生成和更新：** `runs/fusion/wheel_24-1.json`保存20组检测结果；已有同名结果会更新。新轮毂图片和训练权重保持原样。`[]`表示该组已检测、导出阈值下无候选。
 
-每次打开新终端先激活 `wheel-defect`并进入project目录。Python导入模块时可能生成 `__pycache__/`，项目的 `.gitignore`已忽略该缓存及 `data/`、`runs/`。
+每次打开新终端先激活 `wheeldetect`并进入项目根目录。Python导入模块时可能生成 `__pycache__/`，项目的 `.gitignore`已忽略该缓存及 `data/`、`runs/`。

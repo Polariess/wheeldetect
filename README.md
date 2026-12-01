@@ -1,14 +1,14 @@
-# 轮毂缺陷检测
+# wheeldetect
 
 运行步骤见 [Linux指南](docs/linux.md)，模块细节和训练方法见 [架构说明](docs/architectures.md)。
 
 ## 数据放置
 
-原始数据放在project同级的 `datasets/raw/`，每个实物一个目录：
+原始数据放在wheeldetect项目目录同级的 `datasets/raw/`，每个实物一个目录：
 
 ```text
-轮毂代码/
-├─ project/                     代码
+工作目录/
+├─ wheeldetect/                 项目代码
 └─ datasets/raw/
    ├─ 23-1/
    │  ├─ annotations.json
@@ -51,7 +51,7 @@
 
 ## 索引与训练
 
-在project目录按 [Linux指南](docs/linux.md)运行。准备一次索引，三模型共用同一个 `--data data`；训练读取 `train.json`和 `val.json`，测试预测读取 `test.json`。索引记录路径、尺寸和标注，BMP保留在raw。各集合轮毂编号位于 `report.json`的 `split.partitions`。
+在wheeldetect项目根目录按 [Linux指南](docs/linux.md)运行。准备一次索引，三模型共用同一个 `--data data`；训练读取 `train.json`和 `val.json`，测试预测读取 `test.json`。索引记录路径、尺寸和标注，BMP保留在raw。各集合轮毂编号位于 `report.json`的 `split.partitions`。
 
 训练直接读取 `configs/模型名.json`：100轮、种子42，默认批大小为single的8张、fusion/patent的2组。参数说明、切片规则和随机性控制见 [架构说明](docs/architectures.md#数据划分与随机性约定)。新实验使用新run目录。
 
