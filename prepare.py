@@ -1,4 +1,4 @@
-"""检查原始标注、合并四光源标签，按实物轮毂划分 train/val/test。"""
+"""读取gray8处理数据、合并四光源标签，按实物轮毂划分 train/val/test。"""
 import argparse
 from pathlib import Path
 from core.annotations import build_manifest, split_manifest, write_json
@@ -26,7 +26,9 @@ def draw_preview(manifest, output, count):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data-root', required=True, help='多个实物轮毂文件夹的父目录')
+    default_root = Path(__file__).resolve().parent.parent/'datasets'/'gray8'
+    parser.add_argument('--data-root', default=str(default_root),
+                        help='处理后的实物父目录，默认项目同级的datasets/gray8')
     parser.add_argument('--output', default='data')
     parser.add_argument('--metadata-only', action='store_true', help='只有JSON时仅检查标注，不划分训练数据')
     parser.add_argument('--preview', type=int, default=0, help='生成前N组标签复核图，需要BMP')

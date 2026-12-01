@@ -2,7 +2,7 @@
 
 环境：Ubuntu 22.04/24.04、Conda、NVIDIA显卡和驱动；CUDA 12.6包建议配合560.35.05或更新的驱动。
 
-将wheeldetect项目代码放在 `~/wheeldetect`，数据放在 `~/datasets/raw/实物编号/`。每个实物直接包含 `annotations.json`和80张BMP；内部多余的JPG、子文件夹会被忽略。数据结构见 [README](../README.md#数据放置)。
+按当前部署，代码位于 `~/wheeldetect/project`，原始数据位于 `~/wheeldetect/datasets/raw/实物编号/`，处理后的数据位于 `~/wheeldetect/datasets/gray8/实物编号/`。每个实物直接包含 `annotations.json`和80张BMP；额外JPG、子文件夹会被忽略。数据结构见 [README](../README.md#数据放置)。
 
 `$HOME`表示Linux用户主目录。进入wheeldetect项目根目录后，`../`指项目的上一级；以下数据和输出路径都以项目根目录为起点。
 
@@ -13,7 +13,7 @@
 ```bash
 conda create -n wheeldetect python=3.11 pip -y
 conda activate wheeldetect
-cd "$HOME/wheeldetect"
+cd "$HOME/wheeldetect/project"
 python -m pip install --upgrade pip
 python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126
 python -m pip install -r requirements.txt
@@ -26,7 +26,7 @@ nvidia-smi
 | `conda create -n wheeldetect` | 新建名为wheeldetect的环境 |
 | `python=3.11 pip -y` | 安装Python 3.11及pip，自动确认安装 |
 | `conda activate wheeldetect` | 当前终端切换到该环境 |
-| `cd "$HOME/wheeldetect"` | 进入项目根目录 |
+| `cd "$HOME/wheeldetect/project"` | 进入项目根目录 |
 | `python -m pip` | 使用当前Python环境中的pip |
 | `--upgrade pip` | 更新该环境内的pip |
 | `torch==2.7.1 torchvision==0.22.1` | 安装指定版本的两个包 |
@@ -55,36 +55,38 @@ PY
 
 `python -`从终端读取Python代码；`<<'PY'`至结尾 `PY`之间为代码正文。该检查使用GPU内存并向终端输出结果，项目目录内无输出文件。
 
-## 2. 检查数据
+## 2. 检查raw并生成gray8
 
-用途：核对20组/80张清单、组内尺寸、通道及BMP内容，保存检查报告。
+用途：核对20组/80张清单、尺寸和通道，将灰度内容无损另存为8位BMP。raw保持原样，gray8中的图像可直接打开查看。
 
 ```bash
-python data_tools/check_convert.py --source ../datasets/raw --report ../datasets/format_report.json
+python data_tools/check_convert.py --source ../datasets/raw --output ../datasets/gray8
 ```
 
 | 参数 | 含义 |
 | --- | --- |
-| `--source` | 原始数据目录，本步骤只读取其中的BMP和标注 |
-| `--report` | 检查报告JSON的保存路径 |
+| `--source` | 原始数据目录，读取其中的BMP和标注 |
+| `--output` | 新建的8位处理数据目录 |
 
-**生成：** `datasets/format_report.json`，包含完整性、尺寸、通道和错误信息。raw保持原样；报告已存在时保留已有文件并退出。
+**生成：** `datasets/gray8/实物编号/`下的80张8位BMP和 `annotations.json`，以及 `gray8/_format_report.json`。BMP名称、像素尺寸和框坐标保持一致，每张输出逐像素校验；标注JSON仅更新已转换文件的SHA256。gray8由工具新建，已有处理数据直接沿用。
 
 ## 3. 生成索引
 
-用途：按实物划分训练、验证和测试集。至少3个实物，训练和验证各含缺陷标注。raw中的灰度BMP在读取时自动提取为内存单通道，原文件保持原样。
+用途：从gray8按实物划分训练、验证和测试集。至少3个实物，训练和验证各含缺陷标注。
 
 ```bash
-python prepare.py --data-root ../datasets/raw --output data --seed 42
+python prepare.py --data-root ../datasets/gray8 --output data --seed 42
 ```
 
 | 参数 | 含义 |
 | --- | --- |
-| `--data-root` | 包含各实物目录的原始数据父目录 |
+| `--data-root` | 处理数据父目录，默认项目同级的datasets/gray8 |
 | `--output` | 索引输出目录 |
 | `--seed 42` | 实物划分的随机种子，训练种子另由模型配置设置 |
 
-**生成：** `data/train.json`、`val.json`、`test.json`分别保存三集索引；`all.json`保存全量索引；`report.json`保存检查统计及各集合轮毂编号。raw保持原样。本步骤执行一次，三个模型共用索引；已有索引时保留并退出。
+**生成：** `data/train.json`、`val.json`、`test.json`分别保存三集索引；`all.json`保存全量索引；`report.json`保存检查统计及各集合轮毂编号。索引中的 `data_root`为gray8绝对路径，训练和测试预测按此路径读图。本步骤执行一次，三个模型共用索引；已有索引时保留并退出。
+
+已有raw索引时，只将 `all.json`、`train.json`、`val.json`、`test.json`顶层 `data_root`更新为gray8绝对路径，原划分和标注保留。
 
 ## 4. 训练三个模型
 
@@ -106,7 +108,7 @@ python -u train.py --model patent --data data --output runs/patent --device cuda
 | `--output` | 本次模型的权重和日志目录 |
 | `--device cuda` | 使用GPU计算 |
 
-**生成和更新：** 每个 `runs/模型名/`内写入 `config.json`配置快照；每轮向 `history.jsonl`追加记录，更新 `last.pt`，验证AP50提高时更新 `best.pt`。保存权重时短暂写入 `last.tmp`、`best.tmp`，成功后替换对应pt文件。raw、data索引和configs保持原样。新训练遇到已有结果的run目录时保留并退出。
+**生成和更新：** 每个 `runs/模型名/`内写入 `config.json`配置快照；每轮向 `history.jsonl`追加记录，更新 `last.pt`，验证AP50提高时更新 `best.pt`。保存权重时短暂写入 `last.tmp`、`best.tmp`，成功后替换对应pt文件。gray8、data索引和configs保持原样。新训练遇到已有结果的run目录时保留并退出。
 
 ## 5. 测试集预测与评估
 
@@ -134,14 +136,15 @@ done
 
 ## 6. 检测新轮毂
 
-用途：使用训练好的fusion模型检测新实物。将其80张BMP放在 `../datasets/new_wheels/24-1/`，该目录只需图片。
+用途：使用训练好的fusion模型检测新实物。将其80张原始BMP放在 `../datasets/new_wheels/24-1/`，先生成处理数据，再检测。
 
 ```bash
-python predict.py --checkpoint runs/fusion/best.pt --images ../datasets/new_wheels/24-1 --output runs/fusion/wheel_24-1.json --device cuda
+python data_tools/check_convert.py --source ../datasets/new_wheels/24-1 --output ../datasets/gray8_new
+python predict.py --checkpoint runs/fusion/best.pt --images ../datasets/gray8_new/24-1 --output runs/fusion/wheel_24-1.json --device cuda
 ```
 
-`--images`指定新轮毂图片目录，直接从BMP建立采集清单。`--checkpoint`、`--output`、`--device`含义同上。
+转换命令的 `--source`为新实物原图目录，`--output`为新处理数据父目录。预测的 `--images`指向处理后的 `gray8_new/24-1`，从8位BMP建立采集清单。`--checkpoint`、`--output`、`--device`含义同上。
 
-**生成和更新：** `runs/fusion/wheel_24-1.json`保存20组检测结果；已有同名结果会更新。新轮毂图片和训练权重保持原样。`[]`表示该组已检测、导出阈值下无候选。
+**生成和更新：** `datasets/gray8_new/24-1/`保存新轮毂的8位BMP，`gray8_new/_format_report.json`保存转换校验；`runs/fusion/wheel_24-1.json`保存20组检测结果。已有同名预测JSON会更新。原图和训练权重保持原样。`[]`表示该组已检测、导出阈值下无候选。
 
 每次打开新终端先激活 `wheeldetect`并进入项目根目录。Python导入模块时可能生成 `__pycache__/`，项目的 `.gitignore`已忽略该缓存及 `data/`、`runs/`。
